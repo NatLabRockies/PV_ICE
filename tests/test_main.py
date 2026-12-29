@@ -89,3 +89,31 @@ def test_landfilledArea_vs_AreafromWaste():
     A = A*2 # convert to area if each module is ~2 m2
     A = A*1e-6 # Convert to km 2
     assert (round(A,0) == (round(B,0))) 
+
+
+@pytest.mark.parametrize("scenarios", [None, ["CdTe", "Si"]])
+def test_save_simulation_per_scenario_materials(tmp_path, monkeypatch, scenarios):
+    """Export each scenario's mass inputs and results regardless of order."""
+    monkeypatch.chdir(tmp_path)
+    sim = PV_ICE.Simulation()
+    for name, material in [('Si', 'silicon'), ('CdTe', 'cadmium')]:
+        sim.createScenario(name, massmodulefile=os.path.join(TESTDIR, MODULEBASELINE))
+        for mat in ('glass', material):
+            sim.scenario[name].addMaterial(
+                mat, massmatfile=os.path.join(TESTDIR, MATERIALBASELINE))
+        sim.calculateMassFlow(scenarios=name)
+
+    sim.saveSimulation(scenarios=scenarios)
+    for folder, attribute in [('input', 'matdataIn_m'), ('output', 'matdataOut_m')]:
+        files = {path.name for path in (tmp_path / folder).glob('*_matdata*_m.csv')}
+        assert files == {f'{prefix}_{attribute}.csv' for prefix in
+                         ('Si_glass', 'Si_silicon', 'CdTe_glass', 'CdTe_cadmium')}
+
+    sim.saveSimulation(materials='glass', customname='_filtered')
+    files = {path.name for path in (tmp_path / 'output').glob('*_matdataOut_m_filtered.csv')}
+    assert files == {'Si_glass_matdataOut_m_filtered.csv',
+                     'CdTe_glass_matdataOut_m_filtered.csv'}
+
+    sim.saveSimulation(materials=[], customname='_modules')
+    assert (tmp_path / 'output' / 'Si_dataOut_m_modules.csv').is_file()
+    assert not list((tmp_path / 'output').glob('*_matdata*_modules.csv'))
