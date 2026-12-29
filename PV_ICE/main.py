@@ -472,6 +472,11 @@ class Simulation:
     def saveSimulation(self, scenarios=None, materials=None, customname=None,
                        overwrite=True):
         
+        """Save simulation tables, defaulting to each scenario's own materials.
+
+        A material name or list supplied explicitly applies to every selected
+        scenario. An empty list saves only the scenario-level tables.
+        """
         if customname is None:
             customname = ''
 
@@ -481,11 +486,8 @@ class Simulation:
             if isinstance(scenarios, str):
                 scenarios = [scenarios]
     
-        if materials is None:
-            materials = list(self.scenario[scenarios[0]].material.keys())
-        else:
-            if isinstance(materials, str):
-                materials = [materials]
+        if isinstance(materials, str):
+            materials = [materials]
 
         def _existsandSavequestionmark(attribute, savefolder, customname, overwrite, scen, mat=None, metattribute=None):
             if mat is None:
@@ -517,7 +519,8 @@ class Simulation:
             _existsandSavequestionmark('dataOut_e', 'output', customname, overwrite, scen)
             _existsandSavequestionmark('dataDebug_m', 'output', customname, overwrite, scen)
                         
-            for mat in materials:
+            scenario_materials = self.scenario[scen].material if materials is None else materials
+            for mat in scenario_materials:
                 _existsandSavequestionmark('matdataIn_m', 'input', customname, overwrite, scen, mat, metattribute='matmetdataIn_m')
                 _existsandSavequestionmark('matdataIn_e', 'input', customname, overwrite, scen, mat, metattribute='matmetdataIn_e')
                 _existsandSavequestionmark('matdataOut_m', 'output', customname, overwrite, scen, mat)
